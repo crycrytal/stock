@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>我的股票交易紀錄</title>
+    <title>股票紀錄</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -14,25 +14,19 @@
             padding: 16px;
         }
         .container {
-            max-width: 900px;
+            max-width: 1020px;
             margin: 0 auto;
-        }
-        h1 {
-            text-align: center;
-            color: #1e293b;
-            margin-bottom: 20px;
-            font-size: 1.5rem;
         }
         .card {
             background: #ffffff;
-            padding: 20px;
+            padding: 18px;
             border-radius: 12px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-            margin-bottom: 20px;
+            margin-bottom: 16px;
         }
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
             gap: 12px;
         }
         .form-group {
@@ -56,21 +50,21 @@
             border-color: #2563eb;
         }
         .btn-group {
-            margin-top: 16px;
+            margin-top: 14px;
             display: flex;
             gap: 10px;
         }
         button {
-            padding: 10px 18px;
+            padding: 10px 16px;
             border: none;
             border-radius: 8px;
-            font-size: 0.95rem;
+            font-size: 0.92rem;
             font-weight: 600;
             cursor: pointer;
         }
         .btn-primary {
             background-color: #2563eb;
-            color: white;
+            color: #fff;
             flex: 1;
         }
         .btn-primary:hover { background-color: #1d4ed8; }
@@ -81,14 +75,14 @@
         }
         .btn-edit {
             background-color: #f59e0b;
-            color: white;
+            color: #fff;
             padding: 6px 10px;
             font-size: 0.8rem;
             margin-right: 4px;
         }
         .btn-delete {
             background-color: #ef4444;
-            color: white;
+            color: #fff;
             padding: 6px 10px;
             font-size: 0.8rem;
         }
@@ -98,23 +92,24 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 650px;
+            min-width: 760px;
         }
         th, td {
             padding: 12px 10px;
             text-align: center;
             border-bottom: 1px solid #e2e8f0;
-            font-size: 0.95rem;
+            font-size: 0.94rem;
+            white-space: nowrap;
         }
         th {
             background-color: #f8fafc;
             color: #475569;
             font-weight: 600;
         }
-        .highlight {
-            font-weight: bold;
-            color: #0f172a;
-        }
+        .symbol { font-weight: 700; color: #0f172a; }
+        .profit-pos { color: #16a34a; font-weight: 700; }
+        .profit-neg { color: #dc2626; font-weight: 700; }
+        .profit-zero { color: #475569; font-weight: 600; }
         .note {
             font-size: 0.8rem;
             color: #64748b;
@@ -125,32 +120,33 @@
 </head>
 <body>
     <div class="container">
-        <h1>📈 我的股票交易紀錄</h1>
-
-        <!-- 新增 / 編輯表單 -->
         <div class="card">
             <form id="stockForm">
                 <input type="hidden" id="editIndex" value="-1">
                 <div class="form-grid">
                     <div class="form-group">
-                        <label for="date">交易日期</label>
-                        <input type="date" id="date" required>
-                    </div>
-                    <div class="form-group">
                         <label for="symbol">股票代號</label>
-                        <input type="text" id="symbol" placeholder="例如: AAPL, NVDA" required>
+                        <input type="text" id="symbol" placeholder="例如: AAPL" required>
                     </div>
                     <div class="form-group">
-                        <label for="price">買入價格</label>
-                        <input type="number" id="price" step="0.01" placeholder="0.00" required>
+                        <label for="buyPrice">買入價格</label>
+                        <input type="number" id="buyPrice" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="currentPrice">現在價格</label>
+                        <input type="number" id="currentPrice" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="targetPrice">目標價格</label>
+                        <input type="number" id="targetPrice" step="0.01" placeholder="0.00" required>
                     </div>
                     <div class="form-group">
                         <label for="shares">股數</label>
                         <input type="number" id="shares" step="any" placeholder="0" required>
                     </div>
                     <div class="form-group">
-                        <label for="target">目標金額</label>
-                        <input type="number" id="target" step="0.01" placeholder="0.00" required>
+                        <label for="buyDate">買入日期</label>
+                        <input type="date" id="buyDate" required>
                     </div>
                 </div>
                 <div class="btn-group">
@@ -160,66 +156,89 @@
             </form>
         </div>
 
-        <!-- 紀錄列表 -->
         <div class="card">
             <div class="table-wrapper">
                 <table>
                     <thead>
                         <tr>
-                            <th>交易日期</th>
                             <th>股票代號</th>
                             <th>買入價格</th>
+                            <th>現在價格</th>
+                            <th>目標價格</th>
                             <th>股數</th>
-                            <th>買入總成本</th>
-                            <th>目標金額</th>
+                            <th>盈利</th>
+                            <th>買入日期</th>
                             <th>操作</th>
                         </tr>
                     </thead>
                     <tbody id="recordList"></tbody>
                 </table>
             </div>
-            <p class="note">💡 資料僅保存在此裝置的瀏覽器中，重新整理不會遺失，也不會被其他人看到。</p>
+            <p class="note">💡 資料存於此裝置瀏覽器（LocalStorage），盈利會依「(現在價格 - 買入價格) × 股數」自動計算。</p>
         </div>
     </div>
 
     <script>
-        const STORAGE_KEY = 'my_stock_records';
+        const STORAGE_KEY = 'my_stock_records_v2';
         let records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 
         const form = document.getElementById('stockForm');
-        const dateInput = document.getElementById('date');
         const symbolInput = document.getElementById('symbol');
-        const priceInput = document.getElementById('price');
+        const buyPriceInput = document.getElementById('buyPrice');
+        const currentPriceInput = document.getElementById('currentPrice');
+        const targetPriceInput = document.getElementById('targetPrice');
         const sharesInput = document.getElementById('shares');
-        const targetInput = document.getElementById('target');
+        const buyDateInput = document.getElementById('buyDate');
         const editIndexInput = document.getElementById('editIndex');
         const submitBtn = document.getElementById('submitBtn');
         const cancelBtn = document.getElementById('cancelBtn');
         const recordList = document.getElementById('recordList');
 
-        // 預設填入今天日期
-        dateInput.valueAsDate = new Date();
+        buyDateInput.valueAsDate = new Date();
 
         function saveRecords() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
         }
 
+        function formatMoney(num) {
+            return Number(num).toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
         function renderRecords() {
             recordList.innerHTML = '';
             if (records.length === 0) {
-                recordList.innerHTML = '<tr><td colspan="7" style="color:#94a3b8; padding:24px;">目前還沒有紀錄，請從上方表單新增！</td></tr>';
+                recordList.innerHTML = '<tr><td colspan="8" style="color:#94a3b8; padding:24px;">目前還沒有紀錄，請從上方表單新增。</td></tr>';
                 return;
             }
+
             records.forEach((item, index) => {
-                const totalCost = (parseFloat(item.price) * parseFloat(item.shares)).toFixed(2);
+                const buyPrice = parseFloat(item.buyPrice);
+                const currentPrice = parseFloat(item.currentPrice);
+                const targetPrice = parseFloat(item.targetPrice);
+                const shares = parseFloat(item.shares);
+                const profit = (currentPrice - buyPrice) * shares;
+
+                let profitClass = 'profit-zero';
+                let profitPrefix = '';
+                if (profit > 0) {
+                    profitClass = 'profit-pos';
+                    profitPrefix = '+';
+                } else if (profit < 0) {
+                    profitClass = 'profit-neg';
+                }
+
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td>${item.date}</td>
-                    <td class="highlight">${item.symbol.toUpperCase()}</td>
-                    <td>$${parseFloat(item.price).toFixed(2)}</td>
-                    <td>${item.shares}</td>
-                    <td>$${totalCost}</td>
-                    <td class="highlight" style="color:#16a34a;">$${parseFloat(item.target).toFixed(2)}</td>
+                    <td class="symbol">${item.symbol}</td>
+                    <td>$${formatMoney(buyPrice)}</td>
+                    <td>$${formatMoney(currentPrice)}</td>
+                    <td>$${formatMoney(targetPrice)}</td>
+                    <td>${shares}</td>
+                    <td class="${profitClass}">${profitPrefix}$${formatMoney(profit)}</td>
+                    <td>${item.buyDate}</td>
                     <td>
                         <button class="btn-edit" onclick="editRecord(${index})">編輯</button>
                         <button class="btn-delete" onclick="deleteRecord(${index})">刪除</button>
@@ -232,16 +251,17 @@
         form.addEventListener('submit', function(e) {
             e.preventDefault();
             const record = {
-                date: dateInput.value,
                 symbol: symbolInput.value.trim().toUpperCase(),
-                price: priceInput.value,
+                buyPrice: buyPriceInput.value,
+                currentPrice: currentPriceInput.value,
+                targetPrice: targetPriceInput.value,
                 shares: sharesInput.value,
-                target: targetInput.value
+                buyDate: buyDateInput.value
             };
 
-            const editIndex = parseInt(editIndexInput.value);
+            const editIndex = parseInt(editIndexInput.value, 10);
             if (editIndex === -1) {
-                records.unshift(record); // 新紀錄放在最上面
+                records.unshift(record);
             } else {
                 records[editIndex] = record;
                 resetFormState();
@@ -250,16 +270,17 @@
             saveRecords();
             renderRecords();
             form.reset();
-            dateInput.valueAsDate = new Date();
+            buyDateInput.valueAsDate = new Date();
         });
 
         window.editRecord = function(index) {
             const item = records[index];
-            dateInput.value = item.date;
             symbolInput.value = item.symbol;
-            priceInput.value = item.price;
+            buyPriceInput.value = item.buyPrice;
+            currentPriceInput.value = item.currentPrice;
+            targetPriceInput.value = item.targetPrice;
             sharesInput.value = item.shares;
-            targetInput.value = item.target;
+            buyDateInput.value = item.buyDate;
             editIndexInput.value = index;
             submitBtn.textContent = '💾 儲存修改';
             cancelBtn.style.display = 'inline-block';
@@ -282,7 +303,7 @@
 
         cancelBtn.addEventListener('click', function() {
             form.reset();
-            dateInput.valueAsDate = new Date();
+            buyDateInput.valueAsDate = new Date();
             resetFormState();
         });
 
