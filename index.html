@@ -14,7 +14,7 @@
             padding: 16px;
         }
         .container {
-            max-width: 1020px;
+            max-width: 1060px;
             margin: 0 auto;
         }
         .card {
@@ -24,9 +24,29 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.06);
             margin-bottom: 16px;
         }
+        .mode-switch {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+        .mode-btn {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #475569;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .mode-btn.active {
+            background: #2563eb;
+            color: #fff;
+            border-color: #2563eb;
+        }
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
             gap: 12px;
         }
         .form-group {
@@ -39,20 +59,23 @@
             margin-bottom: 4px;
             font-weight: 600;
         }
-        input {
+        input, select {
             padding: 10px;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
             font-size: 1rem;
+            background: #fff;
         }
-        input:focus {
+        input:focus, select:focus {
             outline: none;
             border-color: #2563eb;
         }
-        .btn-group {
+        .hidden { display: none; }
+        .btn-row {
             margin-top: 14px;
             display: flex;
             gap: 10px;
+            flex-wrap: wrap;
         }
         button {
             padding: 10px 16px;
@@ -66,12 +89,12 @@
             background-color: #2563eb;
             color: #fff;
             flex: 1;
+            min-width: 180px;
         }
         .btn-primary:hover { background-color: #1d4ed8; }
-        .btn-cancel {
+        .btn-secondary {
             background-color: #e2e8f0;
-            color: #475569;
-            display: none;
+            color: #334155;
         }
         .btn-edit {
             background-color: #f59e0b;
@@ -92,7 +115,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 760px;
+            min-width: 780px;
         }
         th, td {
             padding: 12px 10px;
@@ -110,48 +133,81 @@
         .profit-pos { color: #16a34a; font-weight: 700; }
         .profit-neg { color: #dc2626; font-weight: 700; }
         .profit-zero { color: #475569; font-weight: 600; }
+        .footer-tools {
+            margin-top: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
         .note {
             font-size: 0.8rem;
             color: #64748b;
-            text-align: center;
-            margin-top: 12px;
+            margin: 0;
         }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="card">
-            <form id="stockForm">
-                <input type="hidden" id="editIndex" value="-1">
+            <div class="mode-switch">
+                <button type="button" class="mode-btn active" id="modeAddBtn">1. 加入新股票</button>
+                <button type="button" class="mode-btn" id="modePriceBtn">2. 只更新現在價格和目標價格</button>
+            </div>
+
+            <!-- 模式 1：加入新股票 -->
+            <form id="addForm">
                 <div class="form-grid">
                     <div class="form-group">
-                        <label for="symbol">股票代號</label>
-                        <input type="text" id="symbol" placeholder="例如: AAPL" required>
+                        <label for="addSymbol">股票</label>
+                        <input type="text" id="addSymbol" placeholder="例如: AAPL" required>
                     </div>
                     <div class="form-group">
-                        <label for="buyPrice">買入價格</label>
-                        <input type="number" id="buyPrice" step="0.01" placeholder="0.00" required>
+                        <label for="addBuyPrice">買入價格</label>
+                        <input type="number" id="addBuyPrice" step="0.01" placeholder="0.00" required>
                     </div>
                     <div class="form-group">
-                        <label for="currentPrice">現在價格</label>
-                        <input type="number" id="currentPrice" step="0.01" placeholder="0.00" required>
+                        <label for="addCurrentPrice">現在價格</label>
+                        <input type="number" id="addCurrentPrice" step="0.01" placeholder="0.00" required>
                     </div>
                     <div class="form-group">
-                        <label for="targetPrice">目標價格</label>
-                        <input type="number" id="targetPrice" step="0.01" placeholder="0.00" required>
+                        <label for="addTargetPrice">目標價格</label>
+                        <input type="number" id="addTargetPrice" step="0.01" placeholder="0.00" required>
                     </div>
                     <div class="form-group">
-                        <label for="shares">股數</label>
-                        <input type="number" id="shares" step="any" placeholder="0" required>
+                        <label for="addShares">股數</label>
+                        <input type="number" id="addShares" step="any" placeholder="0" required>
                     </div>
                     <div class="form-group">
-                        <label for="buyDate">買入日期</label>
-                        <input type="date" id="buyDate" required>
+                        <label for="addBuyDate">買入日期</label>
+                        <input type="date" id="addBuyDate" required>
                     </div>
                 </div>
-                <div class="btn-group">
-                    <button type="submit" class="btn-primary" id="submitBtn">＋ 新增紀錄</button>
-                    <button type="button" class="btn-cancel" id="cancelBtn">取消編輯</button>
+                <div class="btn-row">
+                    <button type="submit" class="btn-primary">＋ 加入新股票</button>
+                </div>
+            </form>
+
+            <!-- 模式 2：只更新現在價格和目標價格 -->
+            <form id="priceForm" class="hidden">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="selectRecord">選擇股票紀錄</label>
+                        <select id="selectRecord" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="updateCurrentPrice">現在價格</label>
+                        <input type="number" id="updateCurrentPrice" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="updateTargetPrice">目標價格</label>
+                        <input type="number" id="updateTargetPrice" step="0.01" placeholder="0.00" required>
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button type="submit" class="btn-primary">💾 更新現在價格與目標價格</button>
+                    <button type="button" class="btn-secondary" id="backToAddBtn">切回加入新股票</button>
                 </div>
             </form>
         </div>
@@ -161,12 +217,12 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>股票代號</th>
+                            <th>股票</th>
+                            <th>盈利</th>
                             <th>買入價格</th>
                             <th>現在價格</th>
                             <th>目標價格</th>
                             <th>股數</th>
-                            <th>盈利</th>
                             <th>買入日期</th>
                             <th>操作</th>
                         </tr>
@@ -174,31 +230,142 @@
                     <tbody id="recordList"></tbody>
                 </table>
             </div>
-            <p class="note">💡 資料存於此裝置瀏覽器（LocalStorage），盈利會依「(現在價格 - 買入價格) × 股數」自動計算。</p>
+            <div class="footer-tools">
+                <p class="note">💡 資料已使用共用儲存鍵（不會因改版清零）；盈利 = (現在價格 - 買入價格) × 股數。</p>
+                <div class="btn-row" style="margin-top:0;">
+                    <button type="button" class="btn-secondary" id="exportBtn">匯出備份</button>
+                    <button type="button" class="btn-secondary" id="importBtn">匯入備份</button>
+                    <input type="file" id="importFile" accept=".json" class="hidden">
+                </div>
+            </div>
         </div>
     </div>
 
     <script>
-        const STORAGE_KEY = 'my_stock_records_v2';
-        let records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        const SHARED_KEY = 'my_stock_records_shared';
+        const LEGACY_KEYS = ['my_stock_records_v2', 'my_stock_records'];
 
-        const form = document.getElementById('stockForm');
-        const symbolInput = document.getElementById('symbol');
-        const buyPriceInput = document.getElementById('buyPrice');
-        const currentPriceInput = document.getElementById('currentPrice');
-        const targetPriceInput = document.getElementById('targetPrice');
-        const sharesInput = document.getElementById('shares');
-        const buyDateInput = document.getElementById('buyDate');
-        const editIndexInput = document.getElementById('editIndex');
-        const submitBtn = document.getElementById('submitBtn');
-        const cancelBtn = document.getElementById('cancelBtn');
+        function normalizeRecord(raw) {
+            return {
+                symbol: String(raw.symbol || '').trim().toUpperCase(),
+                buyPrice: raw.buyPrice ?? raw.price ?? 0,
+                currentPrice: raw.currentPrice ?? raw.buyPrice ?? raw.price ?? 0,
+                targetPrice: raw.targetPrice ?? raw.target ?? 0,
+                shares: raw.shares ?? 0,
+                buyDate: raw.buyDate ?? raw.date ?? ''
+            };
+        }
+
+        function loadRecords() {
+            const sharedRaw = localStorage.getItem(SHARED_KEY);
+            if (sharedRaw) {
+                try {
+                    const parsed = JSON.parse(sharedRaw);
+                    if (Array.isArray(parsed)) return parsed.map(normalizeRecord);
+                } catch (_) {}
+            }
+
+            const merged = [];
+            const seen = new Set();
+            for (const key of LEGACY_KEYS) {
+                const raw = localStorage.getItem(key);
+                if (!raw) continue;
+                try {
+                    const arr = JSON.parse(raw);
+                    if (!Array.isArray(arr)) continue;
+                    for (const item of arr) {
+                        const norm = normalizeRecord(item);
+                        const sig = `${norm.symbol}|${norm.buyPrice}|${norm.shares}|${norm.buyDate}`;
+                        if (!seen.has(sig)) {
+                            seen.add(sig);
+                            merged.push(norm);
+                        }
+                    }
+                } catch (_) {}
+            }
+            if (merged.length > 0) {
+                localStorage.setItem(SHARED_KEY, JSON.stringify(merged));
+            }
+            return merged;
+        }
+
+        let records = loadRecords();
+
+        const modeAddBtn = document.getElementById('modeAddBtn');
+        const modePriceBtn = document.getElementById('modePriceBtn');
+        const addForm = document.getElementById('addForm');
+        const priceForm = document.getElementById('priceForm');
+        const backToAddBtn = document.getElementById('backToAddBtn');
+
+        const addSymbol = document.getElementById('addSymbol');
+        const addBuyPrice = document.getElementById('addBuyPrice');
+        const addCurrentPrice = document.getElementById('addCurrentPrice');
+        const addTargetPrice = document.getElementById('addTargetPrice');
+        const addShares = document.getElementById('addShares');
+        const addBuyDate = document.getElementById('addBuyDate');
+
+        const selectRecord = document.getElementById('selectRecord');
+        const updateCurrentPrice = document.getElementById('updateCurrentPrice');
+        const updateTargetPrice = document.getElementById('updateTargetPrice');
+
         const recordList = document.getElementById('recordList');
+        const exportBtn = document.getElementById('exportBtn');
+        const importBtn = document.getElementById('importBtn');
+        const importFile = document.getElementById('importFile');
 
-        buyDateInput.valueAsDate = new Date();
+        addBuyDate.valueAsDate = new Date();
 
         function saveRecords() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            localStorage.setItem(SHARED_KEY, JSON.stringify(records));
         }
+
+        function setMode(mode) {
+            const isPrice = mode === 'price';
+            addForm.classList.toggle('hidden', isPrice);
+            priceForm.classList.toggle('hidden', !isPrice);
+            modeAddBtn.classList.toggle('active', !isPrice);
+            modePriceBtn.classList.toggle('active', isPrice);
+            if (isPrice) populateSelect();
+        }
+
+        modeAddBtn.addEventListener('click', () => setMode('add'));
+        modePriceBtn.addEventListener('click', () => setMode('price'));
+        backToAddBtn.addEventListener('click', () => setMode('add'));
+
+        function populateSelect(selectedIndex = 0) {
+            selectRecord.innerHTML = '';
+            if (records.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = '尚無股票紀錄';
+                selectRecord.appendChild(opt);
+                updateCurrentPrice.value = '';
+                updateTargetPrice.value = '';
+                return;
+            }
+
+            records.forEach((item, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = `${item.symbol}（買入 ${item.buyPrice} / ${item.buyDate || '無日期'}）`;
+                selectRecord.appendChild(opt);
+            });
+
+            const safeIdx = Math.min(Math.max(selectedIndex, 0), records.length - 1);
+            selectRecord.value = safeIdx;
+            syncPriceInputs(safeIdx);
+        }
+
+        function syncPriceInputs(idx) {
+            const item = records[idx];
+            if (!item) return;
+            updateCurrentPrice.value = item.currentPrice;
+            updateTargetPrice.value = item.targetPrice;
+        }
+
+        selectRecord.addEventListener('change', () => {
+            syncPriceInputs(parseInt(selectRecord.value, 10));
+        });
 
         function formatMoney(num) {
             return Number(num).toLocaleString(undefined, {
@@ -210,15 +377,15 @@
         function renderRecords() {
             recordList.innerHTML = '';
             if (records.length === 0) {
-                recordList.innerHTML = '<tr><td colspan="8" style="color:#94a3b8; padding:24px;">目前還沒有紀錄，請從上方表單新增。</td></tr>';
+                recordList.innerHTML = '<tr><td colspan="8" style="color:#94a3b8; padding:24px;">目前還沒有紀錄，請從上方「1. 加入新股票」新增。</td></tr>';
                 return;
             }
 
             records.forEach((item, index) => {
-                const buyPrice = parseFloat(item.buyPrice);
-                const currentPrice = parseFloat(item.currentPrice);
-                const targetPrice = parseFloat(item.targetPrice);
-                const shares = parseFloat(item.shares);
+                const buyPrice = parseFloat(item.buyPrice) || 0;
+                const currentPrice = parseFloat(item.currentPrice) || 0;
+                const targetPrice = parseFloat(item.targetPrice) || 0;
+                const shares = parseFloat(item.shares) || 0;
                 const profit = (currentPrice - buyPrice) * shares;
 
                 let profitClass = 'profit-zero';
@@ -233,14 +400,14 @@
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td class="symbol">${item.symbol}</td>
+                    <td class="${profitClass}">${profitPrefix}$${formatMoney(profit)}</td>
                     <td>$${formatMoney(buyPrice)}</td>
                     <td>$${formatMoney(currentPrice)}</td>
                     <td>$${formatMoney(targetPrice)}</td>
                     <td>${shares}</td>
-                    <td class="${profitClass}">${profitPrefix}$${formatMoney(profit)}</td>
-                    <td>${item.buyDate}</td>
+                    <td>${item.buyDate || '-'}</td>
                     <td>
-                        <button class="btn-edit" onclick="editRecord(${index})">編輯</button>
+                        <button class="btn-edit" onclick="quickUpdatePrice(${index})">改現價/目標</button>
                         <button class="btn-delete" onclick="deleteRecord(${index})">刪除</button>
                     </td>
                 `;
@@ -248,63 +415,81 @@
             });
         }
 
-        form.addEventListener('submit', function(e) {
+        addForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            const record = {
-                symbol: symbolInput.value.trim().toUpperCase(),
-                buyPrice: buyPriceInput.value,
-                currentPrice: currentPriceInput.value,
-                targetPrice: targetPriceInput.value,
-                shares: sharesInput.value,
-                buyDate: buyDateInput.value
-            };
-
-            const editIndex = parseInt(editIndexInput.value, 10);
-            if (editIndex === -1) {
-                records.unshift(record);
-            } else {
-                records[editIndex] = record;
-                resetFormState();
-            }
-
+            records.unshift({
+                symbol: addSymbol.value.trim().toUpperCase(),
+                buyPrice: addBuyPrice.value,
+                currentPrice: addCurrentPrice.value,
+                targetPrice: addTargetPrice.value,
+                shares: addShares.value,
+                buyDate: addBuyDate.value
+            });
             saveRecords();
             renderRecords();
-            form.reset();
-            buyDateInput.valueAsDate = new Date();
+            addForm.reset();
+            addBuyDate.valueAsDate = new Date();
         });
 
-        window.editRecord = function(index) {
-            const item = records[index];
-            symbolInput.value = item.symbol;
-            buyPriceInput.value = item.buyPrice;
-            currentPriceInput.value = item.currentPrice;
-            targetPriceInput.value = item.targetPrice;
-            sharesInput.value = item.shares;
-            buyDateInput.value = item.buyDate;
-            editIndexInput.value = index;
-            submitBtn.textContent = '💾 儲存修改';
-            cancelBtn.style.display = 'inline-block';
+        priceForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const idx = parseInt(selectRecord.value, 10);
+            if (Number.isNaN(idx) || !records[idx]) return;
+            records[idx].currentPrice = updateCurrentPrice.value;
+            records[idx].targetPrice = updateTargetPrice.value;
+            saveRecords();
+            renderRecords();
+            populateSelect(idx);
+        });
+
+        window.quickUpdatePrice = (index) => {
+            setMode('price');
+            populateSelect(index);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         };
 
-        window.deleteRecord = function(index) {
-            if (confirm('確定要刪除這筆紀錄嗎？')) {
+        window.deleteRecord = (index) => {
+            if (confirm('確定要刪除這筆股票紀錄嗎？')) {
                 records.splice(index, 1);
                 saveRecords();
                 renderRecords();
+                if (!priceForm.classList.contains('hidden')) {
+                    populateSelect(0);
+                }
             }
         };
 
-        function resetFormState() {
-            editIndexInput.value = -1;
-            submitBtn.textContent = '＋ 新增紀錄';
-            cancelBtn.style.display = 'none';
-        }
+        exportBtn.addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `stock-records-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
 
-        cancelBtn.addEventListener('click', function() {
-            form.reset();
-            buyDateInput.valueAsDate = new Date();
-            resetFormState();
+        importBtn.addEventListener('click', () => importFile.click());
+
+        importFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const data = JSON.parse(reader.result);
+                    if (!Array.isArray(data)) throw new Error();
+                    records = data.map(normalizeRecord);
+                    saveRecords();
+                    renderRecords();
+                    populateSelect(0);
+                    alert('備份已匯入！');
+                } catch (_) {
+                    alert('檔案格式不正確，無法匯入。');
+                }
+            };
+            reader.readAsText(file);
+            importFile.value = '';
         });
 
         renderRecords();
