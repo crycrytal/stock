@@ -76,6 +76,7 @@
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
+            align-items: center;
         }
         button {
             padding: 10px 16px;
@@ -108,6 +109,13 @@
             color: #fff;
             padding: 6px 10px;
             font-size: 0.8rem;
+        }
+        .status-msg {
+            font-size: 0.86rem;
+            color: #16a34a;
+            font-weight: 600;
+            margin-top: 10px;
+            min-height: 1.2em;
         }
         .table-wrapper {
             overflow-x: auto;
@@ -189,12 +197,12 @@
                 </div>
             </form>
 
-            <!-- 模式 2：只更新現在價格和目標價格 -->
+            <!-- 模式 2：只更新現在價格和目標價格（同代號批次更新） -->
             <form id="priceForm" class="hidden">
                 <div class="form-grid">
                     <div class="form-group">
-                        <label for="selectRecord">選擇股票紀錄</label>
-                        <select id="selectRecord" required></select>
+                        <label for="selectSymbol">選擇股票代號（批次更新全部同代號）</label>
+                        <select id="selectSymbol" required></select>
                     </div>
                     <div class="form-group">
                         <label for="updateCurrentPrice">現在價格</label>
@@ -206,10 +214,12 @@
                     </div>
                 </div>
                 <div class="btn-row">
-                    <button type="submit" class="btn-primary">💾 更新現在價格與目標價格</button>
+                    <button type="submit" class="btn-primary">💾 批次更新此股票全部紀錄</button>
                     <button type="button" class="btn-secondary" id="backToAddBtn">切回加入新股票</button>
                 </div>
             </form>
+
+            <div class="status-msg" id="statusMsg"></div>
         </div>
 
         <div class="card">
@@ -296,6 +306,7 @@
         const addForm = document.getElementById('addForm');
         const priceForm = document.getElementById('priceForm');
         const backToAddBtn = document.getElementById('backToAddBtn');
+        const statusMsg = document.getElementById('statusMsg');
 
         const addSymbol = document.getElementById('addSymbol');
         const addBuyPrice = document.getElementById('addBuyPrice');
@@ -304,7 +315,7 @@
         const addShares = document.getElementById('addShares');
         const addBuyDate = document.getElementById('addBuyDate');
 
-        const selectRecord = document.getElementById('selectRecord');
+        const selectSymbol = document.getElementById('selectSymbol');
         const updateCurrentPrice = document.getElementById('updateCurrentPrice');
         const updateTargetPrice = document.getElementById('updateTargetPrice');
 
@@ -315,56 +326,77 @@
 
         addBuyDate.valueAsDate = new Date();
 
+        function showStatus(text) {
+            statusMsg.textContent = text;
+        }
+
         function saveRecords() {
             localStorage.setItem(SHARED_KEY, JSON.stringify(records));
         }
 
-        function setMode(mode) {
+        function setMode(mode, preferredSymbol = '') {
             const isPrice = mode === 'price';
             addForm.classList.toggle('hidden', isPrice);
             priceForm.classList.toggle('hidden', !isPrice);
             modeAddBtn.classList.toggle('active', !isPrice);
             modePriceBtn.classList.toggle('active', isPrice);
-            if (isPrice) populateSelect();
+            if (isPrice) populateSymbolSelect(preferredSymbol);
         }
 
         modeAddBtn.addEventListener('click', () => setMode('add'));
         modePriceBtn.addEventListener('click', () => setMode('price'));
         backToAddBtn.addEventListener('click', () => setMode('add'));
 
-        function populateSelect(selectedIndex = 0) {
-            selectRecord.innerHTML = '';
-            if (records.length === 0) {
+        function getSymbolGroups() {
+            const map = new Map();
+            records.forEach((item) => {
+                const sym = item.symbol;
+                if (!map.has(sym)) {
+                    map.set(sym, { symbol: sym, count: 1, latest: item });
+                } else {
+                    map.get(sym).count += 1;
+                }
+            });
+            return Array.from(map.values());
+        }
+
+        function populateSymbolSelect(preferredSymbol = '') {
+            const groups = getSymbolGroups();
+            selectSymbol.innerHTML = '';
+
+            if (groups.length === 0) {
                 const opt = document.createElement('option');
                 opt.value = '';
                 opt.textContent = '尚無股票紀錄';
-                selectRecord.appendChild(opt);
+                selectSymbol.appendChild(opt);
                 updateCurrentPrice.value = '';
                 updateTargetPrice.value = '';
                 return;
             }
 
-            records.forEach((item, idx) => {
+            groups.forEach((g) => {
                 const opt = document.createElement('option');
-                opt.value = idx;
-                opt.textContent = `${item.symbol}（買入 ${item.buyPrice} / ${item.buyDate || '無日期'}）`;
-                selectRecord.appendChild(opt);
+                opt.value = g.symbol;
+                opt.textContent = `${g.symbol}（共 ${g.count} 筆紀錄）`;
+                selectSymbol.appendChild(opt);
             });
 
-            const safeIdx = Math.min(Math.max(selectedIndex, 0), records.length - 1);
-            selectRecord.value = safeIdx;
-            syncPriceInputs(safeIdx);
+            const targetSym = groups.some((g) => g.symbol === preferredSymbol)
+                ? preferredSymbol
+                : groups[0].symbol;
+            selectSymbol.value = targetSym;
+            syncPriceInputs(targetSym);
         }
 
-        function syncPriceInputs(idx) {
-            const item = records[idx];
-            if (!item) return;
-            updateCurrentPrice.value = item.currentPrice;
-            updateTargetPrice.value = item.targetPrice;
+        function syncPriceInputs(symbol) {
+            const found = records.find((r) => r.symbol === symbol);
+            if (!found) return;
+            updateCurrentPrice.value = found.currentPrice;
+            updateTargetPrice.value = found.targetPrice;
         }
 
-        selectRecord.addEventListener('change', () => {
-            syncPriceInputs(parseInt(selectRecord.value, 10));
+        selectSymbol.addEventListener('change', () => {
+            syncPriceInputs(selectSymbol.value);
         });
 
         function formatMoney(num) {
@@ -417,8 +449,9 @@
 
         addForm.addEventListener('submit', (e) => {
             e.preventDefault();
+            const sym = addSymbol.value.trim().toUpperCase();
             records.unshift({
-                symbol: addSymbol.value.trim().toUpperCase(),
+                symbol: sym,
                 buyPrice: addBuyPrice.value,
                 currentPrice: addCurrentPrice.value,
                 targetPrice: addTargetPrice.value,
@@ -429,33 +462,48 @@
             renderRecords();
             addForm.reset();
             addBuyDate.valueAsDate = new Date();
+            showStatus(`已新增 ${sym} 紀錄。`);
         });
 
         priceForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            const idx = parseInt(selectRecord.value, 10);
-            if (Number.isNaN(idx) || !records[idx]) return;
-            records[idx].currentPrice = updateCurrentPrice.value;
-            records[idx].targetPrice = updateTargetPrice.value;
-            saveRecords();
-            renderRecords();
-            populateSelect(idx);
+            const sym = selectSymbol.value;
+            if (!sym) return;
+
+            let updatedCount = 0;
+            records.forEach((item) => {
+                if (item.symbol === sym) {
+                    item.currentPrice = updateCurrentPrice.value;
+                    item.targetPrice = updateTargetPrice.value;
+                    updatedCount += 1;
+                }
+            });
+
+            if (updatedCount > 0) {
+                saveRecords();
+                renderRecords();
+                populateSymbolSelect(sym);
+                showStatus(`已批次更新 ${sym} 共 ${updatedCount} 筆紀錄的現在價格與目標價格。`);
+            }
         });
 
         window.quickUpdatePrice = (index) => {
-            setMode('price');
-            populateSelect(index);
+            const item = records[index];
+            if (!item) return;
+            setMode('price', item.symbol);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         };
 
         window.deleteRecord = (index) => {
             if (confirm('確定要刪除這筆股票紀錄嗎？')) {
+                const deletedSym = records[index]?.symbol || '';
                 records.splice(index, 1);
                 saveRecords();
                 renderRecords();
                 if (!priceForm.classList.contains('hidden')) {
-                    populateSelect(0);
+                    populateSymbolSelect(deletedSym);
                 }
+                showStatus('已刪除該筆紀錄。');
             }
         };
 
@@ -482,8 +530,10 @@
                     records = data.map(normalizeRecord);
                     saveRecords();
                     renderRecords();
-                    populateSelect(0);
-                    alert('備份已匯入！');
+                    if (!priceForm.classList.contains('hidden')) {
+                        populateSymbolSelect('');
+                    }
+                    showStatus('備份已匯入。');
                 } catch (_) {
                     alert('檔案格式不正確，無法匯入。');
                 }
